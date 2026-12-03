@@ -1,4 +1,5 @@
 import hashlib
+import os
 from pathlib import Path
 import fitz
 import pandas as pd
@@ -13,18 +14,21 @@ with st.sidebar:
     block=st.number_input('Block number',1,28,9)
     rotation=st.selectbox('Scan rotation (degrees)',[-90,0,90,180])
     key=st.text_input('OpenAI API key',type='password')
+    if not key: key=os.environ.get('OPENAI_API_KEY','')
     if not key:
         try: key=st.secrets.get('OPENAI_API_KEY','')
         except Exception: key=''
     model=st.text_input('Vision model','gpt-4.1')
+    if not key: st.info('Enter an API key to enable automatic extraction. Manual entry remains available.')
     st.caption('AI extraction sends certificate images to the OpenAI API and incurs separate API charges. Manual entry is available without a key.')
 pdf=st.file_uploader('Scanned PDF for one block',type=['pdf'])
 upload=st.file_uploader('Excel template (optional: supplied V1 template is included)',type=['xlsx'])
-template=upload.getvalue() if upload else (Path(__file__).parent/'templates/PV_String_Test_Template.xlsx').read_bytes()
-try: validate_template(template)
-except Exception as e: st.error(str(e)); st.stop()
+try:
+    template=upload.getvalue() if upload else (Path(__file__).parent/'templates/PV_String_Test_Template.xlsx').read_bytes()
+    validate_template(template)
+except Exception as e: st.error(f'Excel template unavailable or invalid: {e}. Upload the original V1 XLSX or restore the templates folder.'); st.stop()
 if not pdf: st.stop()
-raw=pdf.getvalue(); token=hashlib.sha256(raw).hexdigest()+str(rotation)+str(block)
+raw=pdf.getvalue(); token=hashlib.sha256(raw).hexdigest()+str(rotation)+str(block)+hashlib.sha256(template).hexdigest()
 try: doc=fitz.open(stream=raw,filetype='pdf')
 except Exception as e: st.error(str(e)); st.stop()
 if not len(doc): st.error('Empty PDF'); st.stop()
@@ -36,7 +40,11 @@ if st.button('Extract all pages',disabled=not bool(key)):
     progress=st.progress(0)
     for i,p in enumerate(doc):
         try: d=extract_page(page_image(p,rotation),key,model)
-        except Exception as e: d={'warnings':[f'Extraction failed: {type(e).__name__}: {str(e)[:200]}']}
+        except Exception as e:
+            d={'warnings':[f'Extraction failed: {type(e).__name__}. Check API key, billing, model access and connection.']}
+            if type(e).__name__ in ('AuthenticationError','PermissionDeniedError','NotFoundError','RateLimitError','ModuleNotFoundError'):
+                st.session_state.pages[i+1]=d
+                st.error(d['warnings'][0]); break
         st.session_state.pages[i+1]=d
         progress.progress((i+1)/len(doc),text=f'Page {i+1} of {len(doc)}')
 page=st.selectbox('Review source page',range(1,len(doc)+1))

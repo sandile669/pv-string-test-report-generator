@@ -1,3 +1,19 @@
+# V1.2 — Windows installation compatibility
+
+Python 3.15 is not a supported runtime for this release. Install 64-bit Python 3.11 alongside it, then double-click launch_windows.bat. The launcher uses a separate .venv311 environment and installs binary wheels only. It never uses your default Python 3.15. If no compatible wheel is available, installation stops with the package error rather than attempting a source build.
+
+Manual CMD setup (from the extracted folder):
+
+```cmd
+py -3.11 -m venv .venv311
+.venv311\Scripts\python.exe -m pip install --upgrade pip setuptools wheel --only-binary=:all:
+.venv311\Scripts\python.exe -m pip install -r requirements.txt
+.venv311\Scripts\python.exe -m pip check
+.venv311\Scripts\python.exe -m streamlit run app.py
+```
+
+For Streamlit Cloud choose Python 3.11 in deployment settings. Do not upload .venv311. The following original documentation describes application operation; use the V1.2 commands above in place of older setup commands.
+
 # PV String Test Report Generator
 
 Streamlit app for the supplied Virginia Solar V1 Excel template. One PDF page per inverter certificate; 30 reports per block, 21 available string rows per report. The sample Block 9 scan is sideways: default rotation -90 degrees. Change rotation if needed.
@@ -13,3 +29,6 @@ Select block, upload PDF, use included template or upload matching V1 template. 
 
 ## Limitations
 Handwritten OCR can misread digits and decimal points even when no warning is returned. Verify all entries. Images are sent to OpenAI when extraction is requested; ensure project authorization. The app expects one certificate per page, a consistent page orientation and the supplied 21-row template. Multi-page certificates require manual consolidation outside this version. Session data is temporary; download before closing. API calls run sequentially and can take several minutes. No free local OCR engine is included; manual entry is free. The live API and Streamlit Cloud deployment have not been tested in the build environment.
+
+## V1.1 Windows setup
+Install Python 3.11 from python.org. Extract the ZIP and open CMD in the folder containing app.py. Run `py -3.11 -m venv .venv`, then `.venv\Scripts\python.exe -m pip install -r requirements.txt`, then `.venv\Scripts\python.exe -m streamlit run app.py`. Alternatively double-click launch_windows.bat. The app now reads OPENAI_API_KEY from the environment as well as the sidebar and Streamlit secrets. Missing templates show an actionable error. Authentication, permission, missing-model and rate-limit errors stop the batch instead of repeating on every page. Template changes invalidate the previous export and review state. Python 3.11 is recommended for Cloud deployment as well. If deploying an existing repository, replace the source files and reboot the app. Never upload .venv or secrets.
