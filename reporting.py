@@ -35,7 +35,7 @@ def build_report(template, block, inverter, data):
         for i,k in enumerate(FIELDS):
             cell=s.cell(n+9,i+3); put(s,cell.coordinate,row.get(k),i in NUMERIC)
             if clean(row.get(k)) is None: cell.fill=PatternFill('solid',fgColor='FFF2CC')
-    note='SOURCE CERTIFICATE MISSING' if data is None else f"Source PDF page {data['page']}; automated comparison performed."
+    note='SOURCE CERTIFICATE MISSING' if data is None else f"Source PDF page {data['page']}; AI readings: {data.get('reads',1)}."
     put(s,'B31','Note: '+note)
     put(s,'B33','Draft transcription only – verify against original certificate before acceptance.')
     if data and data.get('warnings'):
