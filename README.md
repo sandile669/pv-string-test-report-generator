@@ -35,3 +35,6 @@ Install Python 3.11 from python.org. Extract the ZIP and open CMD in the folder 
 
 ## V1.3 automatic mode
 Upload PDF, select block and rotation, enter API key and click Extract, Verify & Generate Reports. Two independent readings per page; a third on disagreement or warning. Exact majority used; unresolved values left blank. Duplicate or missing inverter identities yield blank draft reports. ZIP includes 30 XLSX files and a CSV verification log. AI agreement does not guarantee correct handwriting transcription. API costs increase with repeated readings. No manual approval required for export.
+
+## V1.4 (supersedes previous extraction rules)
+All nonblank readings are eligible for export regardless of agreement. Most frequent nonblank reading wins; ties use the latest nonblank reading. Disagreements and candidate values are logged. Block mismatches do not prevent export. Duplicate or unidentified inverter pages are exported as additional workbooks in Unassigned/ rather than discarded or silently assigned to another inverter. Exactly 30 numbered reports are still generated; missing certificates remain blank. No values are invented. Verify every report against its source before acceptance.

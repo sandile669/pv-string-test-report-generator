@@ -44,10 +44,12 @@ def build_report(template, block, inverter, data):
         a.column_dimensions['A'].width=100
     out=io.BytesIO(); w.save(out); return out.getvalue()
 
-def build_zip(template,block,reports,audit=None):
+def build_zip(template,block,reports,audit=None,pending=()):
     out=io.BytesIO()
     with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
         for i in range(1,31): z.writestr(f'Block_{block:02d}_INV_{i:02d}.xlsx',build_report(template,block,i,reports.get(i)))
+        for d in pending:
+            z.writestr(f'Unassigned/Page_{d["page"]:03d}.xlsx',build_report(template,block,d.get('inverter') or 'UNKNOWN',d))
         if audit is not None:
             log=io.StringIO(); writer=csv.DictWriter(log,fieldnames=['Page','Inverter','Status','Details']); writer.writeheader(); writer.writerows(audit); z.writestr('Verification_Log.csv',log.getvalue())
     return out.getvalue()

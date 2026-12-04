@@ -30,8 +30,9 @@ def verified_page(image,key,model):
         out.update({('meta',k):val((d.get('metadata') or {}).get(k)) for k in META})
         seen=set()
         for r in d.get('rows') or []:
-            n=int(r['Record No'])
-            if not 1<=n<=21 or n in seen: raise ValueError('Invalid or duplicate record number')
+            try: n=int(r['Record No'])
+            except (KeyError,TypeError,ValueError): continue
+            if not 1<=n<=21 or n in seen: continue
             seen.add(n)
             out.update({(n,k):val(r.get(k)) for k in FIELDS})
         return out
@@ -42,9 +43,14 @@ def verified_page(image,key,model):
     merged={}; issues=[]
     for k in sorted(set().union(*maps),key=str):
         votes=Counter(m.get(k) for m in maps); v,count=votes.most_common(1)[0]
-        merged[k]=v if count>=2 else None
-        if count<2: issues.append(f'Unresolved {k}: no majority; left blank')
-        elif len(votes)>1: issues.append(f'Disagreement {k}: majority reading used')
+        # Prefer actual transcriptions over blank votes; ties use the latest reading.
+        candidates=[m.get(k) for m in maps if m.get(k) is not None]
+        if candidates:
+            counts=Counter(candidates)
+            v=max(reversed(candidates),key=lambda x:counts[x])
+        else: v=None
+        merged[k]=v
+        if len(votes)>1: issues.append(f'Disagreement {k}: candidates {list(votes)}; selected {v!r} for manual verification')
     for j,d in enumerate(reads,1):
         issues.extend(f'Reading {j}: {w}' for w in (d.get('warnings') or []))
     rows=[{'Record No':n,**{k:merged.get((n,k)) for k in FIELDS}} for n in range(1,22) if any(merged.get((n,k)) is not None for k in FIELDS)]
